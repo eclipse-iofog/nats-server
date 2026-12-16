@@ -2,17 +2,17 @@
 
 [![CI](https://github.com/eclipse-iofog/nats-server/actions/workflows/ci.yml/badge.svg)](https://github.com/eclipse-iofog/nats-server/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/eclipse-iofog/nats-server?include_prereleases)](https://github.com/eclipse-iofog/nats-server/releases)
-[![Go](https://img.shields.io/badge/Go-1.26.11-blue.svg)](https://go.dev/)
+[![Go](https://img.shields.io/badge/Go-1.27.5-blue.svg)](https://go.dev/)
 [![License](https://img.shields.io/badge/License-EPL--2.0-blue.svg)](LICENSE)
 [![govulncheck](https://github.com/eclipse-iofog/nats-server/actions/workflows/govulncheck.yml/badge.svg)](https://github.com/eclipse-iofog/nats-server/actions/workflows/govulncheck.yml)
 
 **Upstream:** [eclipse-iofog/nats-server](https://github.com/eclipse-iofog/nats-server) · **Datasance distribution:** [Datasance/nats-server](https://github.com/Datasance/nats-server)
 
-NATS server image for use on **Eclipse ioFog**  and **Datasance PoT** (Kubernetes or edge with Edgelet). Config, account config, and TLS certs are provided via **volume mounts**; the wrapper starts [nats-server](https://github.com/nats-io/nats-server) v2.15.3 and watches for file changes, triggering reload (SIGHUP) or restart (leaf mode, non-TLS changes) as appropriate.
+NATS server image for use on **Eclipse ioFog**  and **Datasance PoT** (Kubernetes or edge with Edgelet). Config, account config, and TLS certs are provided via **volume mounts**; the wrapper starts [nats-server](https://github.com/nats-io/nats-server) v2.15.4 and watches for file changes, triggering reload (SIGHUP) or restart (leaf mode, non-TLS changes) as appropriate.
 
 Both **Kubernetes** (ioFog-controller mounting ConfigMaps/Secrets) and **Edgelet** (Edgelet binding config) use the same contract: mount the server config, account config, and TLS directory at the paths below (or override with env vars).
 
-How the wrapper starts `nats-server`, watches those mounts, and applies changes on a Kubernetes hub versus an ioFog or PoT edge node is described in [docs/nats-wrapper.md](docs/nats-wrapper.md).
+How the wrapper starts `nats-server`, watches those mounts, and applies changes on a Kubernetes hub and on an Edgelet node is described in the reference, starting at [docs/README.md](docs/README.md). The same pages publish at [docs.datasance.com/reference/nats-server](https://docs.datasance.com/reference/nats-server/).
 
 ## Environment variables
 
@@ -24,7 +24,7 @@ How the wrapper starts `nats-server`, watches those mounts, and applies changes 
 | `NATS_SSL_DIR`      | (deprecated fallback)     | Deprecated; used only when `NATS_TLS_DIR` is unset.                         |
 | `NATS_JWT_DIR`      | `/home/runner/nats/jwt`     | Writable directory for JWT assets used by nats-server resolver (server config must point here). Synced from `NATS_JWT_MOUNT_DIR` at startup and on change. |
 | `NATS_JWT_MOUNT_DIR`| `/tmp/nats/jwt`             | Read-only mount (e.g. K8s/ioFog) where account JWTs are placed. Watched for changes; contents are synced into `NATS_JWT_DIR` (copy and remove orphans) before reload. |
-| `NATS_SERVER_MODE`  | `server`                   | `server` (full reload on any change; reconcile + claims push on JWT) or `leaf` (SIGHUP only on TLS cert change; SIGINT+restart for other changes; reconcile + claims push on JWT; full resolver). |
+| `NATS_SERVER_MODE`  | `server`                   | `server` (full reload on any change; reconcile + claims push on JWT) or `leaf` (SIGHUP only on TLS cert change; SIGINT+restart for config, accounts or creds changes; no signal for a JWT-only change; reconcile + claims push on JWT; full resolver). |
 | `NATS_CREDS_DIR`    | `/etc/nats/creds/`          | Directory for creds files; watched for changes and triggers reload.         |
 | `NATS_SERVER_BIN`   | `/home/runner/bin/nats-server` | Path to the nats-server binary (override for local dev, e.g. `nats-server`). |
 | `NATS_MONITOR_PORT` | `8222`                    | HTTP monitoring port (nats-server `-m`). Set to `0` to disable.             |
@@ -56,7 +56,7 @@ When an account is removed from the JWT resolver directory, NATS no longer accep
 | linux/arm/v7, linux/riscv64 | `Dockerfile.edge` | Alpine 3.22 | same manifest tag |
 
 - **User**: non-root `runner` (uid 10000).
-- **Production binaries**: `iofog-nats` (entrypoint), `nats-server` v2.15.3, **`curl`**, and **`grep`** for in-container healthchecks. **No nats-cli** in published images.
+- **Production binaries**: `iofog-nats` (entrypoint), `nats-server` v2.15.4, **`curl`**, and **`grep`** for in-container healthchecks. **No nats-cli** in published images.
 - **Healthcheck**: UBI has no shell — use exec form, e.g. `["CMD", "/usr/bin/curl", "-f", "http://127.0.0.1:8222/healthz"]`. Edge images include `/bin/sh` for `CMD-SHELL` (e.g. `curl … | grep -q`).
 - **Release tags** (on `v*` git tag only): `:semver` (e.g. `:2.15.3`), `:latest`, and `:main` (same digest).
 

@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Config reload on Kubernetes**: a ConfigMap update of the server config now triggers a reload. Kubernetes swaps the volume's `..data` link and sends no event for `server.conf` itself, so the watcher missed the change and the running server kept the old config. The config and accounts watchers now also react to a Create on `..data` in their directory. In leaf mode the content hash check still skips a restart when `server.conf` did not change.
+
+### Added
+
+- **SBOM**: `make sbom` writes `SBOM.md`, `LICENSE-3RD-PARTY.md`, `sbom.cdx.json` (CycloneDX 1.6) and `sbom.spdx.json` (SPDX 2.3) from `sbom.json` with license-gen v1.0.0. They cover the wrapper's Go modules and the embedded nats-server release. CI runs `make sbom-check`, which fails when the files are stale.
+
+### Changed
+
+- Embedded **nats-server v2.15.4** (from v2.15.3) in `Dockerfile`, `Dockerfile.dev`, and `Dockerfile.edge`; see [nats-server compare v2.15.3...v2.15.4](https://github.com/nats-io/nats-server/compare/v2.15.3...v2.15.4) and the upstream [v2.15.4 release notes](https://github.com/nats-io/nats-server/releases/tag/v2.15.4).
+- Go toolchain **1.27.5** (from 1.26.11) in `go.mod`, CI workflows (`ci.yml`, `govulncheck.yml`, `release.yml`), and Docker builder stages.
+- **`golang:1.27.5-alpine`** builder digest pin in `Dockerfile` and `Dockerfile.edge`. `Dockerfile.dev` tracks the same tag.
+- **`Dockerfile`** — refresh the **UBI 9 minimal** (`user-stage`, `runtime-staging`) and **UBI 9 micro** (final stage) digest pins. The **alpine 3.22** pin in `Dockerfile.edge` is already current.
+- **`github.com/klauspost/compress`** v1.20.2 (from v1.20.0, indirect).
+- **golangci-lint v2.16.0** (from v2.12.2) in the `Makefile`, `ci.yml` and `release.yml`; v2.12.2 cannot load Go 1.27 packages.
+- Docs (`README.md`, `CONTRIBUTING.md`) — references updated to **Go 1.27.5** and **nats-server v2.15.4** (image tag examples change at release).
+
+### Security
+
+- Rebuild the wrapper and the embedded `nats-server` with **Go 1.27.5**, which fixes standard-library advisories [GO-2026-7037](https://pkg.go.dev/vuln/GO-2026-7037) (CVE-2026-97048), [GO-2026-7039](https://pkg.go.dev/vuln/GO-2026-7039) (CVE-2026-97049), [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049) (CVE-2026-97053), [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051) (CVE-2026-97044) and [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052) (CVE-2026-97047).
+- **`github.com/klauspost/compress`** v1.20.2 fixes [GO-2026-6865](https://pkg.go.dev/vuln/GO-2026-6865) (CVE-2026-116591, GHSA-fpmh-frq8-7rj8). The wrapper does not call the affected code; the bump clears the govulncheck module finding.
+
+### Notes
+
+- No wrapper code or `NATS_*` env contract changes. Server behavior changes for this bump are in the upstream [v2.15.4 release notes](https://github.com/nats-io/nats-server/releases/tag/v2.15.4).
+
+### Documentation
+
+- `docs/` is now the component reference: an overview (`docs/README.md`) and pages for deployment, configuration, reload, accounts and operations, listed in `docs/docs.yaml`. They replace `docs/nats-wrapper.md`.
+- Corrected against the code: `NATS_SERVER_BIN` and `NATS_MONITOR_PORT` are read again on each leaf restart, and the claims push uses one connection for all accounts.
+- README: a leaf sends no signal for a JWT-only change (it said SIGINT and restart for any non-TLS change).
+
 ## [2.15.3] - 2026-11-19
 
 ### Changed
